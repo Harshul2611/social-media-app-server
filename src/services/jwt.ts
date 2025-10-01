@@ -1,14 +1,15 @@
 import type { User } from "@prisma/client";
 import jwt from "jsonwebtoken";
+import type { JWTUser } from "../interfaces.js";
 
-const generateTokenForUser = (user: User) => {
-  const secret = process.env.JWT_SECRET;
+const secret = process.env.JWT_SECRET;
 
-  if (!secret) {
-    throw new Error("JWT secret is not defined");
-  }
+if (!secret) {
+  throw new Error("JWT secret is not defined");
+}
 
-  const payload = {
+export const generateTokenForUser = (user: User) => {
+  const payload: JWTUser = {
     id: user?.id,
     email: user?.email,
   };
@@ -20,4 +21,10 @@ const generateTokenForUser = (user: User) => {
   return token;
 };
 
-export default generateTokenForUser;
+export const decodedToken = (token: string) => {
+  try {
+    return jwt.verify(token, secret) as JWTUser;
+  } catch (error) {
+    return null;
+  }
+};
