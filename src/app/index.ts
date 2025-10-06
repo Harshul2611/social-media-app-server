@@ -31,7 +31,7 @@ export async function initServer() {
     resolvers: {
       Query: {
         ...User.resolvers.Query,
-        ...Tweet.resolvers.Query, 
+        ...Tweet.resolvers.Query,
       },
       Mutation: {
         ...Tweet.resolvers.Mutation,

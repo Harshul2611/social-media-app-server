@@ -3,6 +3,10 @@ import prisma from "../prismaClient.js";
 import { generateTokenForUser } from "../../services/jwt.js";
 import type { GraphqlContext } from "../../interfaces.js";
 import type { User } from "@prisma/client";
+import {
+  verifyGoogleTokenService,
+  getUserByIdService,
+} from "../../services/user.js";
 
 interface GoogleTokenResult {
   iss: string;
@@ -27,45 +31,8 @@ interface GoogleTokenResult {
 export const resolvers = {
   Query: {
     verifyGoogleToken: async (parent: any, { token }: { token: string }) => {
-      const googleToken = token;
-      const googleOauthURL = new URL("https://oauth2.googleapis.com/tokeninfo");
-      googleOauthURL.searchParams.set("id_token", googleToken);
-
-      const { data } = await axios.get<GoogleTokenResult>(
-        googleOauthURL.toString(),
-        {
-          responseType: "json",
-        }
-      );
-
-      const user = await prisma.user.findUnique({
-        where: {
-          email: data.email,
-        },
-      });
-
-      if (!user) {
-        await prisma.user.create({
-          data: {
-            email: data.email,
-            firstName: data.given_name,
-            lastName: data.family_name,
-            profileImageURL: data.picture,
-          },
-        });
-      }
-
-      const userInDb = await prisma.user.findUnique({
-        where: { email: data.email },
-      });
-
-      if (!userInDb) {
-        throw new Error("User not found");
-      }
-
-      const userToken = generateTokenForUser(userInDb);
-
-      return userToken;
+      const resultToken = await verifyGoogleTokenService(token);
+      return resultToken;
     },
     getCurrentUser: async (
       parent: any,
@@ -75,7 +42,15 @@ export const resolvers = {
       const id = contextVal?.user?.id;
       if (!id) return null;
 
-      const user = await prisma.user.findUnique({ where: { id } });
+      const user = await getUserByIdService(id);
+      return user;
+    },
+    getUserById: async (
+      parent: any,
+      { id }: { id: string },
+      contextVal: GraphqlContext
+    ) => {
+      const user = await getUserByIdService(id);
       return user;
     },
   },
